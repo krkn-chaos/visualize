@@ -10,6 +10,10 @@
 #   ES_URL             - Elasticsearch URL for datasource    (default: empty)
 #   ES_USERNAME        - Elasticsearch username              (default: empty)
 #   ES_PASSWORD        - Elasticsearch password              (default: empty)
+#   GRAFANA_IMAGE      - Grafana image (default: quay.io/krkn-chaos/visualize-grafana:opensearch-latest,
+#                       which bundles the OpenSearch datasource plugin; Grafana 11+ no longer ships it)
+#   GRAFANA_INSTALL_PLUGINS - plugins installed at Grafana startup via GF_INSTALL_PLUGINS
+#                       (default: grafana-opensearch-datasource; requires pod egress to grafana.com)
 #   NAMESPACE          - Kubernetes namespace to deploy into     (default: krkn-visualize)
 #   KUBECONFIG         - path to kubeconfig inside the container (default: /root/.kube/config)
 #

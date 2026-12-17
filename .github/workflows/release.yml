@@ -1,4 +1,4 @@
-name: Release syncer image
+name: Release images
 defaults:
   run:
     shell: bash
@@ -39,6 +39,13 @@ jobs:
     - name: Push krkn-visualize deploy image
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       run: make push-deploy-image
+
+    - name: Build grafana image
+      run: make build-grafana-image
+
+    - name: Push grafana image
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      run: make push-grafana-image
 
     - name: Upload CI logs
       uses: actions/upload-artifact@v4

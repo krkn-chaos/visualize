@@ -84,7 +84,7 @@ spec:
           name: sc-ocp-prom
         env:
         - name: GF_INSTALL_PLUGINS
-          value: "grafana-opensearch-datasource"
+          value: "${GRAFANA_INSTALL_PLUGINS}"
         - name: GF_RENDERING_SERVER_URL
           value: "http://renderer.krkn-visualize.svc:8081/render"
         - name: GF_RENDERING_CALLBACK_URL

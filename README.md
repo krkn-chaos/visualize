@@ -135,7 +135,19 @@ make build-deploy-image
 | `ES_URL` | — | empty |
 | `ES_USERNAME` | — | empty |
 | `ES_PASSWORD` | — | empty |
+| `GRAFANA_IMAGE` | — | `quay.io/krkn-chaos/visualize-grafana:opensearch-latest` |
+| `GRAFANA_INSTALL_PLUGINS` | — | `grafana-opensearch-datasource` |
 | `KUBECONFIG` | — | `/root/.kube/config` |
+
+> **Note on the OpenSearch plugin:** Grafana 11.0 removed the OpenSearch
+> datasource from core Grafana, so it must be provided as a plugin. The default
+> `GRAFANA_IMAGE` (`quay.io/krkn-chaos/visualize-grafana:opensearch-latest`,
+> built from `Dockerfile.grafana`) ships with the plugin pre-installed, which
+> works on egress-restricted clusters. If you point `GRAFANA_IMAGE` at a stock
+> `grafana/grafana` image, Grafana installs `GRAFANA_INSTALL_PLUGINS` at
+> container startup instead — this requires the pod to reach grafana.com, and a
+> failed download is the usual cause of "An error occurred within the plugin"
+> on OpenSearch-backed panels.
 
 ### Kubeconfig options
 
