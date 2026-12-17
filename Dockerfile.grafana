@@ -1,0 +1,63 @@
+# Dockerfile.grafana
+# Grafana image with the OpenSearch datasource plugin pre-installed.
+#
+# Grafana 11.0 removed the OpenSearch datasource from core Grafana, so the
+# plugin must be installed separately. Installing it at build time avoids the
+# runtime download performed by GF_INSTALL_PLUGINS, which fails silently on
+# egress-restricted clusters and results in "An error occurred within the
+# plugin" on every OpenSearch-backed panel.
+#
+# The plugin zip is downloaded and unpacked in an Alpine build stage rather
+# than installed with `grafana cli`: (1) the cli is a Go binary that crashes
+# under QEMU emulation ("runtime: lfstack.push invalid packing" fatal error)
+# when building the foreign architecture of a multi-arch manifest, and (2) the
+# grafana base image's package manager varies, so nothing is installed in the
+# final image — the plugin is simply copied into the plugins directory.
+#
+# The plugin is fetched from the grafana/opensearch-datasource GitHub releases
+# rather than grafana.com: the release zips are signed (MANIFEST.txt) and
+# arch-specific (they bundle a backend binary per OS/arch), and the builder
+# supplies TARGETOS/TARGETARCH so each leg of the multi-arch manifest gets the
+# matching zip.
+#
+# Build & push:
+#   make build-grafana-image push-grafana-image
+# Or with custom tags:
+#   GRAFANA_IMG_TAG=quay.io/krkn-chaos/visualize-grafana:opensearch-latest \
+#     make build-grafana-image push-grafana-image
+
+ARG GRAFANA_VERSION=11.6.0
+
+# --- Stage 1: fetch and unpack the plugin ------------------------------------
+FROM docker.io/library/alpine:3.20 AS plugin-downloader
+
+ARG OPENSEARCH_PLUGIN_VERSION=latest
+# TARGETOS/TARGETARCH are populated automatically per --platform by the builder
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
+
+RUN apk add --no-cache curl unzip
+
+RUN set -eux; \
+    ver="${OPENSEARCH_PLUGIN_VERSION}"; \
+    if [ "$ver" = "latest" ]; then \
+      tag="$(curl -fsSL https://api.github.com/repos/grafana/opensearch-datasource/releases/latest \
+        | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"; \
+      ver="${tag#v}"; \
+    fi; \
+    echo "Installing grafana-opensearch-datasource ${ver} (${TARGETOS}/${TARGETARCH})"; \
+    echo "$ver" > /tmp/plugin-version; \
+    curl -fL -o /tmp/plugin.zip \
+      "https://github.com/grafana/opensearch-datasource/releases/download/v${ver}/grafana-opensearch-datasource-${ver}.${TARGETOS}_${TARGETARCH}.zip"; \
+    mkdir -p /out; \
+    unzip -q -o /tmp/plugin.zip -d /out; \
+    mv /tmp/plugin-version /out/.opensearch-plugin-version
+
+# --- Stage 2: Grafana with the plugin baked in -------------------------------
+FROM grafana/grafana:${GRAFANA_VERSION}
+
+# GF_PATHS_PLUGINS defaults to /var/lib/grafana/plugins in the base image;
+# hardcode it so the copy works even if the env var is unset.
+COPY --from=plugin-downloader --chown=472:0 /out /var/lib/grafana/plugins
+
+USER 472

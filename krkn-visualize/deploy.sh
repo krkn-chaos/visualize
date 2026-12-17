@@ -18,6 +18,13 @@
 # Environment Variables:
 #   PROMETHEUS_URL    : Prometheus URL for datasource (auto-detected if unset)
 #   PROMETHEUS_BEARER : Bearer token for Prometheus (auto-fetched via oc if unset)
+#   GRAFANA_IMAGE     : Grafana image (defaults to the krkn-chaos image with the
+#                       OpenSearch datasource plugin pre-installed; Grafana 11+
+#                       no longer bundles the plugin)
+#   GRAFANA_INSTALL_PLUGINS : Grafana plugins to install at container startup
+#                       via GF_INSTALL_PLUGINS (default: grafana-opensearch-datasource;
+#                       requires pod egress to grafana.com — leave empty when the
+#                       image already bundles the plugin)
 #
 # Example Usage:
 #   ./deploy.sh                       # Deploy Grafana in 'krkn-visualize' namespace with default password
@@ -57,7 +64,12 @@ export PROMETHEUS_USER=internal
 export GRAFANA_ADMIN_PASSWORD=admin
 
 export SYNCER_IMAGE=${SYNCER_IMAGE:-"quay.io/krkn-chaos/visualize-syncer:opensearch-latest"} # Syncer image
-export GRAFANA_IMAGE=${GRAFANA_IMAGE:-"grafana/grafana:10.4.0"} # Grafana image
+# Default Grafana image ships with the OpenSearch datasource plugin pre-installed
+# (Grafana 11+ no longer bundles it). Point GRAFANA_IMAGE at a stock
+# grafana/grafana image and set GRAFANA_INSTALL_PLUGINS to install at startup
+# instead (requires pod egress to grafana.com).
+export GRAFANA_IMAGE=${GRAFANA_IMAGE:-"quay.io/krkn-chaos/visualize-grafana:opensearch-latest"} # Grafana image
+export GRAFANA_INSTALL_PLUGINS=${GRAFANA_INSTALL_PLUGINS:-"grafana-opensearch-datasource"} # Grafana plugins to install at startup
 export GRAFANA_RENDERER_IMAGE=${GRAFANA_RENDERER_IMAGE:-"grafana/grafana-image-renderer:latest"} # Grafana renderer image
 
 export ES_URL=${ES_URL:-""}

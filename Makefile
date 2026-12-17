@@ -10,6 +10,7 @@ ASSETS := $(wildcard assets/**/*.libsonnet)
 OUTPUTDIR = rendered
 ALLDIRS = $(BINDIR) $(OUTPUTDIR)
 SYNCER_IMG_TAG ?= quay.io/krkn-chaos/visualize-syncer:opensearch-latest
+GRAFANA_IMG_TAG ?= quay.io/krkn-chaos/visualize-grafana:opensearch-latest
 DEPLOY_IMG_TAG ?= quay.io/krkn-chaos/krkn-visualize:latest
 DEPLOY_IMG_AMD64 = $(DEPLOY_IMG_TAG)-amd64
 DEPLOY_IMG_ARM64 = $(DEPLOY_IMG_TAG)-arm64
@@ -64,6 +65,12 @@ build-syncer-image: build
 
 push-syncer-image:
 	podman manifest push ${SYNCER_IMG_TAG} ${SYNCER_IMG_TAG}
+
+build-grafana-image:
+	podman build --platform=${PLATFORM} -f Dockerfile.grafana --manifest=${GRAFANA_IMG_TAG} .
+
+push-grafana-image:
+	podman manifest push ${GRAFANA_IMG_TAG} ${GRAFANA_IMG_TAG}
 
 build-deploy-image:
 	podman build --platform=linux/amd64 -f Dockerfile.deploy -t ${DEPLOY_IMG_AMD64} .
